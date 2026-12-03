@@ -1,0 +1,43 @@
+services:
+  app:
+    build: .
+    container_name: mail-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # 容器内通过服务名访问 MySQL 与 Redis，覆盖 .env 中的本地地址
+      - DATABASE_URL=mysql+aiomysql://mail:${MYSQL_PASSWORD}@mysql:3306/mail_system?charset=utf8mb4
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: mail-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=mail_system
+      - MYSQL_USER=mail
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: mail-redis
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

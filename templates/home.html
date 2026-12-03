@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>控制台 - 验证码邮件系统</title>
+  <style>
+    :root { --border: #e5e7eb; --muted: #6b7280; --primary: #2563eb; --bg: #f9fafb; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: #111827; font-size: 14px; line-height: 1.6;
+    }
+    button, input { font-family: inherit; font-size: 14px; }
+    button {
+      padding: 8px 16px; border: none; border-radius: 6px;
+      background: var(--primary); color: #fff; cursor: pointer;
+    }
+    button:hover { opacity: .92; }
+    button.ghost { background: #fff; color: #374151; border: 1px solid var(--border); }
+
+    .login-wrap {
+      min-height: 100vh; display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-card {
+      width: 360px; max-width: 100%; background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; padding: 32px 28px; text-align: center;
+    }
+    .login-logo {
+      width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 12px;
+      background: #eff6ff; color: var(--primary); display: flex; align-items: center;
+      justify-content: center; font-size: 22px; font-weight: 500;
+    }
+    .login-card h1 { font-size: 17px; font-weight: 500; margin: 0 0 6px; }
+    .login-card .sub { font-size: 13px; color: var(--muted); margin: 0 0 22px; }
+    .login-card input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; margin-bottom: 12px;
+    }
+    .login-card input:focus { outline: none; border-color: var(--primary); }
+    .login-card button { width: 100%; padding: 10px; }
+    .login-err { color: #dc2626; font-size: 13px; min-height: 20px; margin: 10px 0 0; }
+    .login-hint { color: #9ca3af; font-size: 12px; margin: 14px 0 0; }
+
+    header {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 14px 20px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 5;
+    }
+    header h1 { font-size: 16px; font-weight: 500; margin: 0; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav a {
+      font-size: 13px; color: #374151; text-decoration: none;
+      padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    nav a:hover { background: #f3f4f6; }
+    nav a.active { color: var(--primary); border-color: #bfdbfe; background: #eff6ff; }
+    .spacer { flex: 1; }
+    .health { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #d1d5db; }
+    .dot.ok { background: #639922; }
+    .dot.bad { background: #dc2626; }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 500; }
+
+    h2 { font-size: 14px; font-weight: 500; color: #374151; margin: 0 0 10px; }
+    .quick { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-bottom: 24px; }
+    .quick a {
+      display: block; text-decoration: none; color: inherit;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .quick a:hover { border-color: #bfdbfe; background: #f8fbff; }
+    .quick .q-title { font-size: 13px; font-weight: 500; }
+    .quick .q-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .act-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .act-row:last-child { border-bottom: none; }
+    .act-time { color: var(--muted); font-size: 12px; width: 108px; flex-shrink: 0; }
+    .act-status { font-size: 12px; width: 36px; flex-shrink: 0; }
+    .act-status.ok { color: #166534; }
+    .act-status.bad { color: #991b1b; }
+    .act-text { flex: 1; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .quick { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap" id="loginView">
+    <div class="login-card">
+      <div class="login-logo">R</div>
+      <h1>验证码邮件系统</h1>
+      <p class="sub">请输入管理员密钥登录</p>
+      <input id="adminKey" type="password" placeholder="管理员密钥" autocomplete="current-password">
+      <button onclick="doLogin()">登录</button>
+      <p class="login-err" id="loginErr"></p>
+      <p class="login-hint">登录状态保持 2 天，过期需重新登录</p>
+    </div>
+  </div>
+
+  <div id="dashView" style="display:none;">
+    <header>
+      <h1>验证码邮件系统</h1>
+      <nav>
+        <a href="/" class="active">首页</a>
+        <a href="/admin">日志</a>
+        <a href="/admin/templates">应用模板</a>
+        <a href="/admin/test">发信测试</a>
+        <a href="/admin/docs">使用文档</a>
+      </nav>
+      <div class="spacer"></div>
+      <span class="health"><span class="dot" id="healthDot"></span><span id="healthText">检查中</span></span>
+      <button class="ghost" onclick="doLogout()">退出登录</button>
+    </header>
+
+    <main>
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">今日发送</div>
+          <div class="stat-value" id="statTotal">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">今日成功率</div>
+          <div class="stat-value" id="statRate">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">今日失败</div>
+          <div class="stat-value" id="statFailed">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">活跃应用</div>
+          <div class="stat-value" id="statApps">-</div>
+        </div>
+      </div>
+
+      <h2>快捷入口</h2>
+      <div class="quick">
+        <a href="/admin"><span class="q-title">发送日志</span><span class="q-sub">含统计与明细</span></a>
+        <a href="/admin/templates"><span class="q-title">应用模板</span><span class="q-sub">管理与编辑</span></a>
+        <a href="/admin/test"><span class="q-title">发信测试</span><span class="q-sub">一键发测试邮件</span></a>
+        <a href="/admin/docs"><span class="q-title">使用文档</span><span class="q-sub">接入与配置</span></a>
+        <a href="/docs" target="_blank"><span class="q-title">接口文档</span><span class="q-sub">Swagger</span></a>
+      </div>
+
+      <h2>最近动态</h2>
+      <div class="card" id="activityList">
+        <div class="empty">加载中…</div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/common.js"></script>
+  <script>
+    const A = window.MailAuth;
+    const $ = (id) => document.getElementById(id);
+
+    function sceneName(s) {
+      return { register: "注册", login: "登录", reset: "找回密码", change: "变更绑定" }[s] || s;
+    }
+
+    function showLogin() {
+      $("loginView").style.display = "flex";
+      $("dashView").style.display = "none";
+      setTimeout(() => $("adminKey").focus(), 50);
+    }
+
+    function showDash() {
+      $("loginView").style.display = "none";
+      $("dashView").style.display = "block";
+    }
+
+    function setErr(msg) {
+      $("loginErr").textContent = msg || "";
+    }
+
+    async function doLogin() {
+      const key = $("adminKey").value.trim();
+      if (!key) return setErr("请输入管理员密钥");
+      setErr("");
+      try {
+        await A.login(key);
+        showDash();
+        loadData();
+      } catch (e) {
+        setErr(e.message || "登录失败");
+      }
+    }
+
+    async function doLogout() {
+      await A.logout();
+    }
+
+    $("adminKey").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLogin();
+    });
+
+    async function loadData() {
+      fetch("/health").then((r) => r.json()).then(() => {
+        $("healthDot").className = "dot ok";
+        $("healthText").textContent = "运行正常";
+      }).catch(() => {
+        $("healthDot").className = "dot bad";
+        $("healthText").textContent = "服务异常";
+      });
+
+      try {
+        const res = await A.authFetch("/api/stats/overview?days=7");
+        const data = await res.json();
+        $("statTotal").textContent = data.today_total;
+        $("statRate").textContent = (data.today_success_rate * 100).toFixed(1) + "%";
+        $("statFailed").textContent = data.today_failed;
+        $("statApps").textContent = data.by_app.length;
+      } catch (e) {
+        if (String(e.message).indexOf("未登录") >= 0) return showLogin();
+      }
+
+      try {
+        const res = await A.authFetch("/api/activity/recent?limit=6");
+        const rows = await res.json();
+        renderActivity(rows);
+      } catch (e) {
+        if (String(e.message).indexOf("未登录") >= 0) return showLogin();
+      }
+    }
+
+    function renderActivity(rows) {
+      const el = $("activityList");
+      if (!rows || rows.length === 0) {
+        el.innerHTML = '<div class="empty">暂无发送记录</div>';
+        return;
+      }
+      el.innerHTML = rows.map((r) => {
+        const ok = r.status === "success";
+        const reason = r.reason ? " · " + A.esc(String(r.reason).slice(0, 40)) : "";
+        return '<div class="act-row">' +
+          '<span class="act-time">' + A.fmtTime(r.time) + '</span>' +
+          '<span class="act-status ' + (ok ? "ok" : "bad") + '">' + (ok ? "成功" : "失败") + '</span>' +
+          '<span class="act-text">' + A.esc(r.app_name) + ' · ' + A.esc(r.email) +
+          ' · ' + sceneName(r.scene) + reason + '</span>' +
+          '</div>';
+      }).join("");
+    }
+
+    (async function init() {
+      if (!A.getToken()) return showLogin();
+      try {
+        const res = await A.authFetch("/api/auth/me");
+        if (!res.ok) throw new Error();
+        showDash();
+        loadData();
+      } catch (e) {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

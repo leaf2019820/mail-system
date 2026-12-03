@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>邮件模板管理</title>
+  <style>
+    :root {
+      --border: #e5e7eb;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --bg: #f9fafb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: #111827;
+      font-size: 14px;
+    }
+    header {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 14px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    h1 { font-size: 16px; font-weight: 600; margin: 0; }
+    .spacer { flex: 1; }
+    input, select, textarea, button { font-family: inherit; font-size: 14px; }
+    input[type=text], input[type=password], select {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    button {
+      padding: 7px 14px; border: none; border-radius: 6px;
+      background: var(--primary); color: #fff; cursor: pointer;
+    }
+    button.ghost { background: #fff; color: #374151; border: 1px solid var(--border); }
+    button:hover { opacity: 0.9; }
+    main { display: flex; gap: 16px; padding: 16px 20px; align-items: flex-start; }
+    aside {
+      width: 230px; flex-shrink: 0; background: #fff;
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    }
+    aside h2 { font-size: 13px; color: var(--muted); margin: 0 0 10px; font-weight: 500; }
+    .app-item {
+      padding: 8px 10px; border-radius: 6px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .app-item:hover { background: #f3f4f6; }
+    .app-item.active { background: #eff6ff; color: var(--primary); font-weight: 500; }
+    .app-item small { color: var(--muted); font-size: 11px; }
+    .app-item .edit-btn {
+      border: none; background: transparent; color: #9ca3af; cursor: pointer;
+      font-size: 12px; padding: 2px 6px; border-radius: 4px; flex-shrink: 0;
+    }
+    .app-item .edit-btn:hover { background: #e5e7eb; color: #374151; }
+    nav { display: flex; gap: 8px; }
+    nav a {
+      font-size: 13px; color: #374151; text-decoration: none;
+      padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    nav a:hover { background: #f3f4f6; }
+    nav a.active { color: var(--primary); border-color: #bfdbfe; background: #eff6ff; }
+    section.editor { flex: 1; min-width: 0; }
+    .card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px; margin-bottom: 16px;
+    }
+    .scenes { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .scene-tab {
+      padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; color: #374151;
+    }
+    .scene-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    .field input[type=text] { width: 100%; }
+    .field textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; line-height: 1.6; resize: vertical;
+    }
+    .preview-frame {
+      width: 100%; height: 440px; border: 1px solid var(--border);
+      border-radius: 8px; background: #fff;
+    }
+    .hint { font-size: 12px; color: var(--muted); }
+    .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 20px; border-radius: 8px;
+      opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20;
+      max-width: 80vw;
+    }
+    .toast.show { opacity: 1; }
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,.35);
+      display: none; align-items: center; justify-content: center; z-index: 10;
+    }
+    .modal-mask.show { display: flex; }
+    .modal { background: #fff; border-radius: 10px; padding: 22px; width: 420px; max-width: 92vw; }
+    .modal h3 { margin: 0 0 16px; font-size: 16px; }
+    .key-badge {
+      font-family: ui-monospace, monospace; font-size: 11px; color: #6b7280;
+      background: #f3f4f6; padding: 2px 6px; border-radius: 4px;
+      max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    code {
+      font-family: ui-monospace, monospace; background: #f3f4f6;
+      padding: 2px 5px; border-radius: 4px; font-size: 12px;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.bad { background: #fee2e2; color: #991b1b; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>验证码邮件系统</h1>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/admin">日志</a>
+      <a href="/admin/templates" class="active">应用模板</a>
+      <a href="/admin/test">发信测试</a>
+      <a href="/admin/docs">使用文档</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="ghost" onclick="MailAuth.logout()">退出登录</button>
+  </header>
+
+  <main>
+    <aside>
+      <h2>应用</h2>
+      <div id="appList"><div class="empty">先输入管理密钥连接</div></div>
+      <button class="ghost" style="width:100%;margin-top:10px;" onclick="openCreate()">+ 新建应用</button>
+    </aside>
+
+    <section class="editor" id="editorArea">
+      <div class="card empty">选择左侧应用后编辑模板</div>
+    </section>
+  </main>
+
+  <div class="modal-mask" id="createMask">
+    <div class="modal">
+      <h3>新建应用</h3>
+      <div class="field">
+        <label>应用名称（显示在邮件里）</label>
+        <input type="text" id="newName" placeholder="如：XX 商城">
+      </div>
+      <div class="field">
+        <label>应用标识（只能英文 / 数字 / 下划线，如 shop）</label>
+        <input type="text" id="newKey" placeholder="如：shop" oninput="checkAppKey()">
+        <p id="newKeyHint" style="font-size:12px;color:#dc2626;margin:4px 0 0;display:none;">只能包含英文、数字、下划线或连字符</p>
+      </div>
+      <div class="field">
+        <label>初始模板</label>
+        <select id="newPreset"></select>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+        <button class="ghost" onclick="closeCreate()">取消</button>
+        <button onclick="createApp()">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="renameMask">
+    <div class="modal">
+      <h3>修改应用名称</h3>
+      <div class="field">
+        <label>应用名称（显示在邮件里）</label>
+        <input type="text" id="renameInput">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+        <button class="ghost" onclick="closeRename()">取消</button>
+        <button onclick="saveRename()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="keyMask">
+    <div class="modal">
+      <h3>应用创建成功</h3>
+      <p style="color:#6b7280;font-size:13px;margin:0 0 12px;">请保存好这个 API Key，接入方调用时放在 <code>X-API-Key</code> 请求头。</p>
+      <div id="newKeyDisplay" style="background:#f3f4f6;padding:12px;border-radius:8px;font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;margin-bottom:14px;user-select:all;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="ghost" onclick="closeKey()">关闭</button>
+        <button onclick="copyNewKey()">复制 Key</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/common.js"></script>
+  <script>
+    const A = window.MailAuth;
+    const SCENES = { register: "注册", login: "登录", reset: "找回密码", change: "变更绑定" };
+    const $ = (id) => document.getElementById(id);
+    let apps = [];
+    let presets = [];
+    let currentApp = null;
+    let currentScene = "register";
+    let templates = {};
+
+    function toast(msg, ok = true) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.style.background = ok ? "#111827" : "#b91c1c";
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function api(path, options = {}) {
+      const res = await A.authFetch(path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(options.headers || {}),
+        },
+      });
+      if (!res.ok) {
+        let detail = res.statusText;
+        try {
+          const data = await res.json();
+          if (typeof data.detail === "string") {
+            detail = data.detail;
+          } else if (Array.isArray(data.detail)) {
+            detail = data.detail
+              .map((d) => {
+                const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : "";
+                return field ? `${field}: ${d.msg}` : d.msg;
+              })
+              .join("；");
+          } else if (data.detail) {
+            detail = JSON.stringify(data.detail);
+          }
+        } catch (e) {}
+        throw new Error(detail);
+      }
+      return res.json();
+    }
+
+    async function init() {
+      if (!A.getToken()) {
+        location.href = "/";
+        return;
+      }
+      try {
+        presets = await api("/api/apps/presets");
+        $("newPreset").innerHTML = presets.map((p) =>
+          `<option value="${escapeHtml(p.key)}">${escapeHtml(p.name)}</option>`
+        ).join("");
+        await loadApps();
+      } catch (e) {
+        toast("加载失败：" + e.message, false);
+      }
+    }
+
+    async function loadApps() {
+      apps = await api("/api/apps");
+      const list = $("appList");
+      if (!apps.length) {
+        list.innerHTML = '<div class="empty">暂无应用</div>';
+        $("editorArea").innerHTML = '<div class="card empty">暂无应用，点左侧「+ 新建应用」创建</div>';
+        currentApp = null;
+        return;
+      }
+      list.innerHTML = apps.map((a) => `
+        <div class="app-item ${currentApp && currentApp.id === a.id ? "active" : ""}" onclick="selectApp(${a.id})">
+          <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(a.name)}</span>
+            <small>${escapeHtml(a.app_key)}</small>
+          </div>
+          <button class="edit-btn" onclick="copyKey(${a.id}, event)" title="复制 API Key">复制</button>
+          <button class="edit-btn" onclick="openRename(${a.id}, event)" title="修改应用名称">编辑</button>
+        </div>`).join("");
+      if (!currentApp) await selectApp(apps[0].id);
+    }
+
+    async function selectApp(appId) {
+      currentApp = apps.find((a) => a.id === appId) || null;
+      if (!currentApp) return;
+      [...$("appList").children].forEach((el, i) => {
+        el.classList.toggle("active", apps[i] && apps[i].id === currentApp.id);
+      });
+      templates = {};
+      try {
+        const list = await api(`/api/apps/${appId}/templates`);
+        list.forEach((t) => { templates[t.scene] = t; });
+        renderEditor();
+      } catch (e) {
+        toast("加载模板失败：" + e.message, false);
+      }
+    }
+
+    function renderEditor() {
+      const active = currentApp.status === "active";
+      $("editorArea").innerHTML = `
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+            <strong style="font-size:15px;">${escapeHtml(currentApp.name)}</strong>
+            <span class="badge ${active ? "ok" : "bad"}">${active ? "启用" : "已禁用"}</span>
+            <span class="key-badge" title="${escapeHtml(currentApp.api_key)}">Key: ${escapeHtml(currentApp.api_key)}</span>
+            <button class="edit-btn" onclick="copyKey(${currentApp.id}, event)" title="复制 API Key">复制</button>
+            <div style="flex:1"></div>
+            <button class="ghost" onclick="toggleStatus()">${active ? "禁用应用" : "启用应用"}</button>
+            <button class="danger" onclick="deleteApp()">删除应用</button>
+          </div>
+          <div class="scenes">
+            ${Object.entries(SCENES).map(([k, v]) =>
+              `<div class="scene-tab ${k === currentScene ? "active" : ""}" onclick="switchScene('${k}')">${v}</div>`
+            ).join("")}
+          </div>
+          <div class="field">
+            <label>邮件标题（支持 {{ company }} / {{ scene_name }} / {{ code }}）</label>
+            <input type="text" id="tplSubject">
+          </div>
+          <div class="field">
+            <label>HTML 正文（支持 {{ company }} / {{ scene_name }} / {{ code }} / {{ ttl_minutes }}）</label>
+            <textarea id="tplHtml" rows="15"></textarea>
+          </div>
+          <div class="field">
+            <label>纯文本正文（不支持 HTML 的客户端显示这个）</label>
+            <textarea id="tplText" rows="3"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="saveTemplate()">保存模板</button>
+            <button class="ghost" onclick="previewTemplate()">预览</button>
+            <button class="ghost" onclick="applyPreset()">套用预设样式</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="hint" style="margin-bottom:10px;">预览（验证码固定为 123456）</div>
+          <iframe class="preview-frame" id="previewFrame" srcdoc="<p style='font-family:sans-serif;color:#999;padding:20px'>点击「预览」查看效果</p>"></iframe>
+        </div>`;
+      loadTemplateIntoForm();
+    }
+
+    function switchScene(scene) {
+      currentScene = scene;
+      document.querySelectorAll(".scene-tab").forEach((el) => {
+        el.classList.toggle("active", el.textContent === SCENES[scene]);
+      });
+      loadTemplateIntoForm();
+    }
+
+    function loadTemplateIntoForm() {
+      const t = templates[currentScene];
+      $("tplSubject").value = t ? t.subject : "";
+      $("tplHtml").value = t ? t.html : "";
+      $("tplText").value = t ? t.text_content : "";
+    }
+
+    async function saveTemplate() {
+      if (!currentApp) return;
+      try {
+        const tpl = await api(`/api/apps/${currentApp.id}/templates/${currentScene}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            subject: $("tplSubject").value,
+            html: $("tplHtml").value,
+            text_content: $("tplText").value,
+          }),
+        });
+        templates[currentScene] = tpl;
+        toast("已保存");
+      } catch (e) {
+        toast("保存失败：" + e.message, false);
+      }
+    }
+
+    async function previewTemplate() {
+      if (!currentApp) return;
+      try {
+        const data = await api(`/api/apps/${currentApp.id}/templates/${currentScene}/preview`, {
+          method: "POST",
+          body: JSON.stringify({
+            subject: $("tplSubject").value,
+            html: $("tplHtml").value,
+            text_content: $("tplText").value,
+            company: currentApp.name,
+            code: "123456",
+            ttl_minutes: 10,
+          }),
+        });
+        $("previewFrame").srcdoc = data.html;
+        toast("预览：" + data.subject);
+      } catch (e) {
+        toast("预览失败：" + e.message, false);
+      }
+    }
+
+    async function applyPreset() {
+      if (!currentApp) return;
+      const keys = presets.map((p) => p.key).join(" / ");
+      const preset = prompt("输入预设 key：" + keys, presets[0] ? presets[0].key : "");
+      if (!preset) return;
+      try {
+        await api(`/api/apps/${currentApp.id}/apply-preset/${preset}`, { method: "POST" });
+        const list = await api(`/api/apps/${currentApp.id}/templates`);
+        templates = {};
+        list.forEach((t) => { templates[t.scene] = t; });
+        loadTemplateIntoForm();
+        toast("已套用预设");
+      } catch (e) {
+        toast("套用失败：" + e.message, false);
+      }
+    }
+
+    let renamingId = null;
+    let createdKey = "";
+
+    function checkAppKey() {
+      const v = $("newKey").value.trim();
+      const invalid = v.length > 0 && !/^[a-zA-Z0-9_-]+$/.test(v);
+      $("newKeyHint").style.display = invalid ? "block" : "none";
+    }
+
+    async function copyText(text) {
+      // HTTPS/localhost 下用 Clipboard API，HTTP 下自动降级
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    async function copyKey(appId, event) {
+      if (event) event.stopPropagation();
+      const app = apps.find((a) => a.id === appId);
+      if (!app) return;
+      const ok = await copyText(app.api_key);
+      toast(ok ? "API Key 已复制" : "复制失败，请手动选中复制", ok);
+    }
+
+    function showKeyModal(app) {
+      createdKey = app.api_key;
+      $("newKeyDisplay").textContent = app.api_key;
+      $("keyMask").classList.add("show");
+    }
+
+    function closeKey() {
+      $("keyMask").classList.remove("show");
+    }
+
+    async function copyNewKey() {
+      const ok = await copyText(createdKey);
+      toast(ok ? "已复制到剪贴板" : "复制失败，请手动选中复制", ok);
+    }
+
+    function openRename(appId, event) {
+      if (event) event.stopPropagation();
+      const app = apps.find((a) => a.id === appId);
+      if (!app) return;
+      renamingId = appId;
+      $("renameInput").value = app.name;
+      $("renameMask").classList.add("show");
+      $("renameInput").focus();
+      $("renameInput").select();
+    }
+
+    function closeRename() {
+      $("renameMask").classList.remove("show");
+      renamingId = null;
+    }
+
+    async function saveRename() {
+      if (!renamingId) return;
+      const name = $("renameInput").value.trim();
+      if (!name) return toast("名称不能为空", false);
+      const targetId = renamingId;
+      try {
+        await api(`/api/apps/${targetId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ name }),
+        });
+        closeRename();
+        await loadApps();
+        if (currentApp && currentApp.id === targetId) {
+          currentApp = apps.find((a) => a.id === targetId) || currentApp;
+          renderEditor();
+        }
+        toast("已更新应用名称");
+      } catch (e) {
+        toast("更新失败：" + e.message, false);
+      }
+    }
+
+    async function toggleStatus() {
+      if (!currentApp) return;
+      const next = currentApp.status === "active" ? "disabled" : "active";
+      const verb = next === "disabled" ? "禁用" : "启用";
+      const tip = next === "disabled"
+        ? `\n\n禁用后，该应用的 API Key 会立即失效，调用会返回 401。`
+        : "";
+      if (!confirm(`确定${verb}应用「${currentApp.name}」吗？${tip}`)) return;
+      try {
+        currentApp = await api(`/api/apps/${currentApp.id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: next }),
+        });
+        await loadApps();
+        renderEditor();
+        toast(`已${verb}应用`);
+      } catch (e) {
+        toast(`${verb}失败：` + e.message, false);
+      }
+    }
+
+    async function deleteApp() {
+      if (!currentApp) return;
+      if (currentApp.app_key === "default") {
+        return toast("默认应用不能删除", false);
+      }
+      if (!confirm(
+        `确定删除应用「${currentApp.name}」吗？\n\n` +
+        `删除后不可恢复，它的 4 个邮件模板会一并删除。\n` +
+        `（已发送的日志会保留）`
+      )) return;
+      try {
+        await api(`/api/apps/${currentApp.id}`, { method: "DELETE" });
+        currentApp = null;
+        await loadApps();
+        toast("应用已删除");
+      } catch (e) {
+        toast("删除失败：" + e.message, false);
+      }
+    }
+
+    function openCreate() {
+      if (!presets.length) return toast("请先连接", false);
+      $("newName").value = "";
+      $("newKey").value = "";
+      $("createMask").classList.add("show");
+    }
+    function closeCreate() { $("createMask").classList.remove("show"); }
+
+    async function createApp() {
+      const name = $("newName").value.trim();
+      const appKey = $("newKey").value.trim();
+      if (!name) return toast("请填写应用名称", false);
+      if (!appKey) return toast("请填写应用标识", false);
+      if (!/^[a-zA-Z0-9_-]+$/.test(appKey)) {
+        return toast("应用标识只能用英文、数字、下划线或连字符", false);
+      }
+      try {
+        const app = await api("/api/apps", {
+          method: "POST",
+          body: JSON.stringify({ name, app_key: appKey, preset: $("newPreset").value }),
+        });
+        closeCreate();
+        await loadApps();
+        await selectApp(app.id);
+        showKeyModal(app);
+      } catch (e) {
+        toast("创建失败：" + e.message, false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

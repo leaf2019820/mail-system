@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发信测试 - 验证码邮件系统</title>
+  <style>
+    :root { --border: #e5e7eb; --muted: #6b7280; --primary: #2563eb; --bg: #f9fafb; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: #111827; font-size: 14px; line-height: 1.6;
+    }
+    button, input, select { font-family: inherit; font-size: 14px; }
+    button {
+      padding: 8px 18px; border: none; border-radius: 6px;
+      background: var(--primary); color: #fff; cursor: pointer;
+    }
+    button:hover { opacity: .92; }
+    button.ghost { background: #fff; color: #374151; border: 1px solid var(--border); }
+    header {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 14px 20px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 5;
+    }
+    header h1 { font-size: 16px; font-weight: 500; margin: 0; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav a {
+      font-size: 13px; color: #374151; text-decoration: none;
+      padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    nav a:hover { background: #f3f4f6; }
+    nav a.active { color: var(--primary); border-color: #bfdbfe; background: #eff6ff; }
+    .spacer { flex: 1; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; }
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 22px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; font-weight: 500; margin: 0 0 4px; }
+    .card .desc { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--primary); }
+    .result {
+      margin-top: 14px; padding: 11px 14px; border-radius: 8px; font-size: 13px;
+      display: none;
+    }
+    .result.ok { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .result.bad { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .tips { font-size: 13px; color: var(--muted); }
+    .tips li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>验证码邮件系统</h1>
+    <nav>
+      <a href="/">首页</a>
+      <a href="/admin">日志</a>
+      <a href="/admin/templates">应用模板</a>
+      <a href="/admin/test" class="active">发信测试</a>
+      <a href="/admin/docs">使用文档</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="ghost" onclick="A.logout()">退出登录</button>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>发送测试邮件</h2>
+      <p class="desc">选择应用与场景，填一个收件邮箱，点发送即可验证 SMTP 配置与模板是否正常。</p>
+
+      <div class="field">
+        <label>应用</label>
+        <select id="appSelect"><option value="">加载中…</option></select>
+      </div>
+      <div class="field">
+        <label>场景</label>
+        <select id="sceneSelect">
+          <option value="register">注册</option>
+          <option value="login">登录</option>
+          <option value="reset">找回密码</option>
+          <option value="change">变更绑定</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>收件邮箱</label>
+        <input id="email" type="email" placeholder="you@example.com">
+      </div>
+
+      <button onclick="doSend()">发送测试邮件</button>
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="card">
+      <h2>说明</h2>
+      <ul class="tips">
+        <li>测试邮件会真实发送，并计入发送日志与今日统计。</li>
+        <li>会同时生成一个验证码存入 Redis，可用 <code>/api/verify/check</code> 验证整条链路。</li>
+        <li>测试发送不消耗应用的发信限流额度。</li>
+        <li>如果失败，先看返回的失败原因，再对照「使用文档」排查 SMTP 配置。</li>
+      </ul>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    const A = window.MailAuth;
+    const $ = (id) => document.getElementById(id);
+
+    function showResult(msg, ok) {
+      const el = $("result");
+      el.textContent = msg;
+      el.className = "result " + (ok ? "ok" : "bad");
+    }
+
+    async function loadApps() {
+      try {
+        const res = await A.authFetch("/api/apps");
+        const apps = await res.json();
+        const sel = $("appSelect");
+        if (!apps.length) {
+          sel.innerHTML = '<option value="">暂无应用，请先创建</option>';
+          return;
+        }
+        sel.innerHTML = apps.map((a) =>
+          `<option value="${a.id}">${A.esc(a.name)}（${A.esc(a.app_key)}）</option>`
+        ).join("");
+      } catch (e) {
+        $("appSelect").innerHTML = '<option value="">加载失败</option>';
+      }
+    }
+
+    async function doSend() {
+      const appId = parseInt($("appSelect").value, 10);
+      const email = $("email").value.trim();
+      const scene = $("sceneSelect").value;
+
+      if (!appId) return showResult("请先选择应用", false);
+      if (!email || email.indexOf("@") < 0) return showResult("请填写正确的收件邮箱", false);
+
+      showResult("发送中…", true);
+      try {
+        const res = await A.authFetch("/api/test/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ app_id: appId, email: email, scene: scene }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showResult(data.message || "发送成功，请查收邮件（含垃圾箱）", true);
+        } else {
+          showResult("发送失败：" + (data.detail || res.statusText), false);
+        }
+      } catch (e) {
+        showResult("请求失败：" + e.message, false);
+      }
+    }
+
+    (async function init() {
+      if (!A.getToken()) {
+        location.href = "/";
+        return;
+      }
+      try {
+        const res = await A.authFetch("/api/auth/me");
+        if (!res.ok) throw new Error();
+      } catch (e) {
+        location.href = "/";
+        return;
+      }
+      loadApps();
+    })();
+  </script>
+</body>
+</html>

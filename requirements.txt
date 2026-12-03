@@ -1,0 +1,32 @@
+# 验证码邮件系统 - Python 3.12 依赖
+# 生产环境：pip install -r requirements.txt
+
+# Web 框架
+fastapi>=0.110,<0.116
+uvicorn[standard]>=0.29,<0.31
+
+# 配置与校验
+pydantic>=2.6,<3
+pydantic-settings>=2.2,<3
+email-validator>=2.1,<3
+
+# 数据库（SQLite 用于本地开发，MySQL 用于生产）
+sqlalchemy[asyncio]>=2.0,<2.1
+aiosqlite>=0.20,<0.21
+aiomysql>=0.2,<0.3
+cryptography>=42.0  # aiomysql 连接 MySQL 8 caching_sha2_password 认证所需
+
+# Redis（验证码存储 + 限流）
+redis>=5.0,<6
+
+# 发信（异步 SMTP）
+aiosmtplib>=3.0,<4
+
+# 定时任务（IMAP 收信轮询）
+apscheduler>=3.10,<4
+
+# HTTP 客户端（回调业务系统）
+httpx>=0.27,<0.29
+
+# 邮件 HTML 模板
+jinja2>=3.1,<4

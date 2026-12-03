@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验证码</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f5f6f8; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f5f6f8; padding:24px 0;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="480" cellspacing="0" cellpadding="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e8e8ea;">
+          <tr>
+            <td style="padding:32px 40px;">
+              <p style="margin:0 0 8px; font-size:18px; font-weight:600; color:#1a1a1a;">{{ company }}</p>
+              <p style="margin:0 0 24px; font-size:14px; color:#555;">您正在进行「{{ scene_name }}」操作，验证码如下：</p>
+              <div style="background-color:#f0f4ff; border-radius:8px; text-align:center; padding:20px 0; margin-bottom:24px;">
+                <span style="font-size:34px; font-weight:700; letter-spacing:10px; color:#2563eb;">{{ code }}</span>
+              </div>
+              <p style="margin:0 0 8px; font-size:13px; color:#888;">验证码 {{ ttl_minutes }} 分钟内有效，请勿泄露给他人。</p>
+              <p style="margin:0; font-size:13px; color:#888;">如果这不是您本人的操作，请忽略本邮件。</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 40px; background-color:#fafafa; font-size:12px; color:#b0b0b0;">
+              本邮件由系统自动发送，请勿直接回复。
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
